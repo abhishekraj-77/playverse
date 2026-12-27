@@ -1,0 +1,43 @@
+.doll-picker {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px;
+}
+
+.doll-picker button {
+  flex: 1 0 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  background: #fff;
+  color: #35205c;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.doll-picker button[aria-pressed="true"] {
+  border-color: #ec4899;
+  background: #fde7f5;
+}
+
+.doll-picker svg {
+  width: 40px;
+  height: 40px;
+}
+
+/* Laptops: give the picker its own full-width row */
+@media (min-width: 900px) {
+  .dressup:has(.doll-picker) {
+    grid-template-rows: auto auto 72dvh auto auto;
+  }
+
+  .doll-picker {
+    grid-column: 1 / -1;
+  }
+}

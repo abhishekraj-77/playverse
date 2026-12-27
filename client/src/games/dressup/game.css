@@ -1,0 +1,144 @@
+\/* Three main buttons */
+.actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.actions button,
+.challenge button {
+  min-height: 52px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 26px;
+  color: #fff;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #35205c33;
+}
+
+.actions button:active,
+.challenge button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #35205c33;
+}
+
+.actions button:nth-child(1) {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+}
+
+.actions button:nth-child(2) {
+  background: #0f766e;
+}
+
+.actions button:nth-child(3) {
+  background: #fff;
+  color: #6d28d9;
+}
+
+/* Challenge card */
+.challenge {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 16px;
+  border: 3px solid #ffd76a;
+  border-radius: 24px;
+  background: linear-gradient(#fffbea, #ffeec2);
+  text-align: center;
+}
+
+.challenge div:first-child {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.challenge strong {
+  font-size: 1.3rem;
+  color: #9d174d;
+}
+
+.challenge button {
+  background: #6d28d9;
+}
+
+.challenge button:last-of-type {
+  background: #fff;
+  color: #6d28d9;
+}
+
+.result {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  color: #c9bfa0;
+}
+
+.result svg {
+  width: 44px;
+  height: 44px;
+}
+
+.result .won {
+  fill: #ffc83d;
+  color: #d99a00;
+  animation: pop 0.5s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0) rotate(-90deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .result .won {
+    animation: none;
+  }
+}
+
+/* Wardrobe extras */
+.item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.scene-dot {
+  width: 100%;
+  height: 90px;
+  border-radius: 12px;
+}
+
+.album-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.delete {
+  min-height: 44px;
+  border: 0;
+  border-radius: 16px;
+  background: #fde2e4;
+  color: #b3123b;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+/* Laptops */
+@media (min-width: 900px) {
+  .dressup {
+    height: auto;
+    grid-template-rows: auto 72dvh auto auto;
+  }
+
+  .challenge,
+  .actions {
+    grid-column: 1 / -1;
+  }
+}

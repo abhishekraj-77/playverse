@@ -1,0 +1,89 @@
+/* Mobile first */
+.dressup {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 10px;
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.game-header h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #6d28d9;
+}
+
+.back-button,
+.star-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 24px;
+  background: #fff;
+  color: #35205c;
+  font-weight: bold;
+  box-shadow: 0 4px 12px #6d3fd633;
+}
+
+/* Stage: curtains, spotlight and a glowing floor */
+.doll-stage {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  border: 5px solid #ffd76a;
+  border-radius: 140px 140px 24px 24px;
+  background:
+    linear-gradient(90deg, #9d174d, #db2777 8%, transparent 15% 85%, #db2777 92%, #9d174d),
+    radial-gradient(ellipse at 50% 92%, #fff6 0 25%, transparent 45%),
+    linear-gradient(transparent 80%, #c084fc 80%),
+    radial-gradient(circle at 50% 30%, #fff, #e9d5ff 45%, #a78bfa);
+}
+
+.dressup .doll-stage .doll {
+  width: 100%;
+  height: 44dvh;
+  min-height: 260px;
+}
+
+/* Laptops: doll on the left, wardrobe on the right */
+@media (min-width: 900px) {
+  .dressup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    max-width: 1100px;
+    height: 100dvh;
+  }
+
+  .game-header {
+    grid-column: 1 / -1;
+  }
+
+  .dressup .doll-stage .doll {
+    height: 100%;
+  }
+
+  .doll-stage,
+  .wardrobe-panel {
+    min-height: 0;
+  }
+
+  .items {
+    flex: 1;
+    max-height: none;
+    align-content: start;
+  }
+}
