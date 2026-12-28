@@ -1,4 +1,4 @@
-\/* Three main buttons */
+/* Three main buttons */
 .actions {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
