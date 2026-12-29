@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Play, Sparkles } from "lucide-react";
+import { Play, Sparkles, Footprints } from "lucide-react";
 import Doll from "../games/dressup/Doll";
 import HouseArt from "../games/house/HouseArt";
 import { getLevel } from "../games/house/levels";
@@ -27,9 +27,10 @@ const GAMES = [
   { path: "/games/dressup", title: "Fashion Star Studio", text: "Dress up your doll and win stars", looks: ["Princess"], color: "pink" },
   { path: "/games/match", title: "Copy the Look", text: "Match the picture, level by level", looks: ["School", "Birthday"], color: "blue" },
   { path: "/games/house", title: "Dream House Builder", text: "Build and decorate your own home", looks: [], color: "green" },
+  { path: "/games/runner", title: "Sky Treasure Runner", text: "Run, jump, slide and collect coins", looks: [], color: "blue" },
 ];
 
-// The house shown on the third game card
+// The house shown on the house game card
 const SAMPLE_HOUSE = ["floor", "walls", "door", "roof", "windows", "fence", "garden"];
 
 function Home() {
@@ -56,6 +57,7 @@ function Home() {
                   <HouseArt level={getLevel(0)} built={SAMPLE_HOUSE} inside={false} />
                 </div>
               )}
+              {game.path === "/games/runner" && <Footprints size={140} color="#ea580c" />}
             </div>
             <h2>{game.title}</h2>
             <span>{game.text}</span>

@@ -1,0 +1,7 @@
+.runner { display: flex; flex-direction: column; gap: 8px; max-width: 480px; height: 100dvh; margin: 0 auto; padding: 8px; }
+.runner a { display: flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 14px; border-radius: 20px; background: #fff; color: #6d28d9; font-weight: bold; text-decoration: none; }
+.runner-screen { flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.runner-screen canvas { border-radius: 20px; }
+.runner-buttons { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.runner-buttons button { min-height: 64px; border: 3px solid #fff; border-radius: 20px; background: linear-gradient(135deg, #8b5cf6, #ec4899); color: #fff; box-shadow: 0 5px 0 #6d28d9; touch-action: manipulation; user-select: none; cursor: pointer; }
+.runner-buttons button:active { translate: 0 4px; box-shadow: 0 1px 0 #6d28d9; }
