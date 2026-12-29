@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { Play, Sparkles } from "lucide-react";
 import Doll from "../games/dressup/Doll";
+import HouseArt from "../games/house/HouseArt";
+import { getLevel } from "../games/house/levels";
 import { DRESSES, HAIR_COLORS, LOOKS } from "../data/wardrobe";
 import { ALL_HAIR, ALL_SHOES, ALL_EXTRAS } from "../data/collection";
 import "./Home.css";
@@ -24,7 +26,11 @@ function LookDoll({ name }) {
 const GAMES = [
   { path: "/games/dressup", title: "Fashion Star Studio", text: "Dress up your doll and win stars", looks: ["Princess"], color: "pink" },
   { path: "/games/match", title: "Copy the Look", text: "Match the picture, level by level", looks: ["School", "Birthday"], color: "blue" },
+  { path: "/games/house", title: "Dream House Builder", text: "Build and decorate your own home", looks: [], color: "green" },
 ];
+
+// The house shown on the third game card
+const SAMPLE_HOUSE = ["floor", "walls", "door", "roof", "windows", "fence", "garden"];
 
 function Home() {
   return (
@@ -45,6 +51,11 @@ function Home() {
           <Link key={game.path} to={game.path} className={`card ${game.color}`}>
             <div className="card-art" aria-hidden="true">
               {game.looks.map((name) => <LookDoll key={name} name={name} />)}
+              {game.path === "/games/house" && (
+                <div style={{ width: 240 }}>
+                  <HouseArt level={getLevel(0)} built={SAMPLE_HOUSE} inside={false} />
+                </div>
+              )}
             </div>
             <h2>{game.title}</h2>
             <span>{game.text}</span>
