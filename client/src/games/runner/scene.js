@@ -1,13 +1,14 @@
 import Phaser from "phaser";
+import { makeArt } from "./art";
 
-const W = 400, H = 640, HORIZON = 190, GROUND = 540, LANE = 110, FAR = 24;
+const W = 400, H = 640, HORIZON = 200, GROUND = 555, LANE = 112, FAR = 26, JUMP = 0.68, SLIDE = 0.65;
 const BEST_KEY = "playverse-runner-best";
 const WORLDS = [
-  { name: "Jungle", sky: 0x8fd3ff, land: 0x3f9b4f, road: 0xc9975b, deco: 0x166534 },
-  { name: "Snow Land", sky: 0xb9d4f5, land: 0xf1f5f9, road: 0x93a9c9, deco: 0x0f766e },
-  { name: "Candy City", sky: 0xfbcfe8, land: 0xc084fc, road: 0xfde68a, deco: 0xec4899 },
-  { name: "Desert", sky: 0xfed7aa, land: 0xe8b86a, road: 0xa16207, deco: 0x15803d },
-  { name: "Night Sky", sky: 0x1e1b4b, land: 0x312e81, road: 0x64748b, deco: 0xfde047 },
+  { name: "Jungle", sky: [0x38bdf8, 0xe0f7ff], land: 0x2f9e58, road: 0xd9a86c, edge: 0x7c4a21, deco: 0x15803d },
+  { name: "Snow Land", sky: [0x7aa7e8, 0xf0f7ff], land: 0xeef6ff, road: 0x8fa8cf, edge: 0xffffff, deco: 0x2dd4bf },
+  { name: "Candy City", sky: [0xc084fc, 0xffe4f3], land: 0xf472b6, road: 0xfff1b8, edge: 0x8b5cf6, deco: 0xc026d3 },
+  { name: "Sunset Desert", sky: [0xf97316, 0xfde68a], land: 0xe9a84c, road: 0xa8652a, edge: 0x6b3410, deco: 0x3f8f3f },
+  { name: "Night Sky", sky: [0x0f0c29, 0x4c3a9e], land: 0x221c55, road: 0x55607a, edge: 0x22d3ee, deco: 0x7c6cf0 },
 ];
 const MISSIONS = [
   { key: "coins", text: "Collect coins", goal: 8 },
@@ -15,6 +16,7 @@ const MISSIONS = [
   { key: "slides", text: "Slide under bars", goal: 3 },
   { key: "meters", text: "Run metres", goal: 120 },
 ];
+const TEXT = { fontFamily: "Trebuchet MS, Arial, sans-serif", fontStyle: "bold", color: "#ffffff", stroke: "#35205c", strokeThickness: 5, align: "center" };
 
 export default class RunScene extends Phaser.Scene {
   constructor() {
@@ -22,47 +24,79 @@ export default class RunScene extends Phaser.Scene {
   }
 
   create() {
-    this.g = this.add.graphics();
-    const style = { fontFamily: "Trebuchet MS", fontSize: "20px", fontStyle: "bold", color: "#fff", stroke: "#35205c", strokeThickness: 5, align: "center" };
-    this.hud = this.add.text(12, 10, "", { ...style, align: "left" });
-    this.banner = this.add.text(W / 2, 130, "", style).setOrigin(0.5);
+    makeArt(this);
+    this.back = this.add.graphics(); // sky and road: redrawn only when the world changes
+    this.lines = this.add.graphics().setDepth(1);
+    this.clouds = [[60, 70], [250, 115], [380, 55]].map(([x, y]) => this.add.image(x, y, "cloud").setAlpha(0.8));
+    this.trees = Array.from({ length: 10 }, (_, i) =>
+      this.add.image(0, 0, "tree").setOrigin(0.5, 1).setData({ side: i % 2 ? 2.5 : -2.5, z: Math.floor(i / 2) * 5.4 }));
+    this.shadow = this.add.ellipse(W / 2, GROUND, 66, 16, 0x000000, 0.25).setDepth(500);
+    this.player = this.add.image(W / 2, GROUND, "run0").setOrigin(0.5, 0.95).setDepth(502);
+    this.bubble = this.add.circle(W / 2, GROUND - 70, 82, 0x38bdf8, 0.25).setStrokeStyle(4, 0xffffff).setDepth(503).setVisible(false);
+
+    this.add.graphics().setDepth(900).fillStyle(0x35205c, 0.55).fillRoundedRect(10, 10, 380, 84, 20);
+    const hud = (x, y, size, origin = 0) => this.add.text(x, y, "", { ...TEXT, fontSize: size }).setOrigin(origin, 0).setDepth(901);
+    this.distanceText = hud(24, 16, "24px");
+    this.levelText = hud(200, 18, "20px", 0.5);
+    this.coinText = hud(376, 16, "24px", 1);
+    this.missionText = hud(200, 48, "17px", 0.5);
+    this.add.rectangle(30, 80, 340, 7, 0xffffff, 0.3).setOrigin(0, 0.5).setDepth(901);
+    this.bar = this.add.rectangle(30, 80, 340, 7, 0xfde047).setOrigin(0, 0.5).setDepth(902);
+
+    this.card = this.add.rectangle(W / 2, 250, 330, 220, 0x35205c, 0.88).setStrokeStyle(6, 0xfde047).setDepth(950);
+    this.banner = this.add.text(W / 2, 250, "", { ...TEXT, fontSize: "24px", lineSpacing: 8 }).setOrigin(0.5).setDepth(951);
+    this.toast = this.add.text(W / 2, 140, "", { ...TEXT, fontSize: "26px" }).setOrigin(0.5).setDepth(940);
 
     const keys = { LEFT: "left", RIGHT: "right", UP: "jump", DOWN: "slide", SPACE: "jump" };
     Object.entries(keys).forEach(([key, act]) => this.input.keyboard.on(`keydown-${key}`, () => this.act(act)));
 
-    // Swipe on the screen
-    this.input.on("pointerup", (p) => {
-      const dx = p.upX - p.downX;
-      const dy = p.upY - p.downY;
-      if (Math.max(Math.abs(dx), Math.abs(dy)) < 25) this.act("tap");
-      else if (Math.abs(dx) > Math.abs(dy)) this.act(dx < 0 ? "left" : "right");
+    // A swipe acts as soon as the finger has moved a little, not when it is lifted
+    let start = null;
+    this.input.on("pointerdown", (p) => {
+      start = { x: p.x, y: p.y };
+      if (this.state !== "run") this.act("tap");
+    });
+    this.input.on("pointermove", (p) => {
+      if (!start || !p.isDown) return;
+      const dx = p.x - start.x;
+      const dy = p.y - start.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
+      start = null;
+      if (Math.abs(dx) > Math.abs(dy)) this.act(dx < 0 ? "left" : "right");
       else this.act(dy < 0 ? "jump" : "slide");
     });
 
     this.game.events.on("act", this.act, this);
     this.events.once("destroy", () => this.game.events.off("act", this.act, this));
+    this.items = [];
     this.reset();
     this.state = "ready";
-    this.banner.setText("Tap to start!\nSwipe or use arrow keys");
+    this.showCard("Sky Treasure Runner\n\nSwipe or use the arrows\nTap to start!");
   }
 
   reset() {
-    this.lane = 0;
-    this.x = 0;
-    this.jump = 0;
-    this.slide = 0;
+    this.items.forEach((i) => i.pic.destroy());
     this.items = [];
-    this.meters = 0;
-    this.coins = 0;
-    this.level = 1;
-    this.speed = 7;
-    this.nextRow = 6;
+    Object.assign(this, { lane: 0, x: 0, jump: 0, slide: 0, wantJump: 0, meters: 0, coins: 0, level: 1, speed: 8, nextRow: 8, shake: "" });
     this.power = { magnet: 0, shield: 0, double: 0 };
-    this.world = Phaser.Utils.Array.GetRandom(WORLDS);
+    this.setWorld(Phaser.Utils.Array.GetRandom(WORLDS));
     this.newMission();
   }
 
-  // Missions are random and grow with the level, so every run is different
+  setWorld(world) {
+    this.world = world;
+    const [top, bottom] = world.sky;
+    const a = this.point(-1.65, FAR), b = this.point(1.65, FAR), c = this.point(1.65, -1.5), d = this.point(-1.65, -1.5);
+    const g = this.back.clear();
+    g.fillGradientStyle(top, top, bottom, bottom).fillRect(0, 0, W, HORIZON);
+    g.fillStyle(0xfff7c2).fillCircle(320, 135, 28);
+    g.fillStyle(world.deco, 0.55).fillEllipse(70, HORIZON + 8, 230, 80).fillEllipse(340, HORIZON + 8, 250, 100);
+    g.fillStyle(world.land).fillRect(0, HORIZON, W, H - HORIZON);
+    g.fillStyle(world.road).fillPoints([a, b, c, d], true);
+    g.lineStyle(8, world.edge).lineBetween(a.x, a.y, d.x, d.y).lineBetween(b.x, b.y, c.x, c.y);
+    this.trees.forEach((t) => t.setTint(world.deco));
+  }
+
   newMission() {
     const m = Phaser.Utils.Array.GetRandom(MISSIONS);
     this.mission = { ...m, goal: Math.round(m.goal * (1 + (this.level - 1) * 0.3)), done: 0 };
@@ -74,15 +108,22 @@ export default class RunScene extends Phaser.Scene {
     if (this.mission.done < this.mission.goal) return;
     this.level += 1;
     this.coins += 10;
-    this.speed = Math.min(15, this.speed + 0.7);
-    this.world = Phaser.Utils.Array.GetRandom(WORLDS.filter((w) => w !== this.world));
+    this.speed = Math.min(16, this.speed + 0.7);
+    this.setWorld(Phaser.Utils.Array.GetRandom(WORLDS.filter((w) => w !== this.world)));
     this.newMission();
-    this.flash(`Level ${this.level}!\nWelcome to ${this.world.name}`);
+    this.flash(`Level ${this.level}: ${this.world.name}!`);
+  }
+
+  showCard(text) {
+    this.card.setVisible(Boolean(text));
+    this.banner.setText(text);
   }
 
   flash(text) {
-    this.banner.setText(text);
-    this.time.delayedCall(1600, () => this.state === "run" && this.banner.setText(""));
+    this.toast.setText(text).setAlpha(1).setScale(0.5);
+    this.tweens.killTweensOf(this.toast);
+    this.tweens.add({ targets: this.toast, scale: 1, duration: 200, ease: "Back.out" });
+    this.tweens.add({ targets: this.toast, alpha: 0, delay: 1200, duration: 300 });
   }
 
   act(action) {
@@ -90,40 +131,40 @@ export default class RunScene extends Phaser.Scene {
       if (this.state === "over" && this.time.now < this.overAt + 700) return;
       this.reset();
       this.state = "run";
-      this.flash(`${this.world.name}\nGo!`);
+      this.showCard("");
+      this.flash(`${this.world.name}: Go!`);
       return;
     }
     if (action === "left") this.lane = Math.max(-1, this.lane - 1);
     if (action === "right") this.lane = Math.min(1, this.lane + 1);
-    if (action === "jump" && this.jump <= 0) {
-      this.jump = 0.75;
+    if (action === "jump") {
       this.slide = 0;
+      if (this.jump <= 0) this.jump = JUMP;
+      else this.wantJump = 0.18; // pressed just before landing: remember it
     }
     if (action === "slide") {
-      this.slide = 0.75;
+      this.slide = SLIDE;
       this.jump = 0;
     }
   }
 
-  // A random row: at least one lane is always free of walls
+  add3d(lane, d, type) {
+    this.items.push({ lane, d, type, pic: this.add.image(0, -200, type).setOrigin(0.5, 1) });
+  }
+
   addRow() {
     const lanes = Phaser.Utils.Array.Shuffle([-1, 0, 1]);
     const hard = Phaser.Math.Between(1, this.level > 2 ? 2 : 1);
-    lanes.slice(0, hard).forEach((lane) =>
-      this.items.push({ lane, d: FAR, type: Phaser.Utils.Array.GetRandom(["wall", "log", "bar"]) }));
-    const free = lanes[2];
-    if (Math.random() < 0.08) {
-      this.items.push({ lane: free, d: FAR, type: Phaser.Utils.Array.GetRandom(["magnet", "shield", "double"]) });
-    } else {
-      for (let i = 0; i < 3; i++) this.items.push({ lane: free, d: FAR + i * 1.2, type: "coin" });
-    }
+    lanes.slice(0, hard).forEach((lane) => this.add3d(lane, FAR, Phaser.Utils.Array.GetRandom(["wall", "log", "bar"])));
+    if (Math.random() < 0.08) this.add3d(lanes[2], FAR, Phaser.Utils.Array.GetRandom(["magnet", "shield", "double"]));
+    else for (let i = 0; i < 3; i++) this.add3d(lanes[2], FAR + i * 1.3, "coin");
   }
 
   update(_, delta) {
     const dt = Math.min(delta, 50) / 1000;
     if (this.state === "run") this.step(dt);
-    this.x += (this.lane - this.x) * Math.min(1, dt * 14);
-    this.draw();
+    this.x += (this.lane - this.x) * (1 - Math.exp(-dt * 22));
+    this.draw(dt);
   }
 
   step(dt) {
@@ -132,22 +173,31 @@ export default class RunScene extends Phaser.Scene {
     this.progress("meters", move);
     this.jump -= dt;
     this.slide -= dt;
+    this.wantJump -= dt;
+    if (this.wantJump > 0 && this.jump <= 0) {
+      this.jump = JUMP;
+      this.wantJump = 0;
+    }
     Object.keys(this.power).forEach((k) => (this.power[k] -= dt));
 
     this.nextRow -= move;
     if (this.nextRow <= 0) {
       this.addRow();
-      this.nextRow = Math.max(7, this.speed * 0.95);
+      this.nextRow = Math.max(8, this.speed);
     }
 
     for (const item of this.items) {
       if (this.state !== "run") break;
       const before = item.d;
       item.d -= move;
-      if (item.type === "coin" && this.power.magnet > 0 && item.d < 5) item.lane = this.lane;
-      if (before > 0 && item.d <= 0 && item.lane === this.lane) this.touch(item);
+      if (item.type === "coin" && this.power.magnet > 0 && item.d < 6) item.lane += (this.lane - item.lane) * 0.3;
+      if (before > 0 && item.d <= 0 && Math.abs(item.lane - this.lane) < 0.5) this.touch(item);
     }
-    this.items = this.items.filter((i) => i.d > -2 && !i.gone);
+    this.items = this.items.filter((i) => {
+      if (i.d > -1.5 && !i.gone) return true;
+      i.pic.destroy();
+      return false;
+    });
   }
 
   touch(item) {
@@ -163,7 +213,8 @@ export default class RunScene extends Phaser.Scene {
       this.flash({ magnet: "Coin magnet!", shield: "Shield!", double: "Double coins!" }[item.type]);
       return;
     }
-    if (item.type === "log" && this.jump > 0) return this.progress("jumps");
+    // A little forgiveness at the very start and end of a jump
+    if (item.type === "log" && this.jump > 0.05) return this.progress("jumps");
     if (item.type === "bar" && this.slide > 0) return this.progress("slides");
     if (this.power.shield > 0) {
       item.gone = true;
@@ -176,92 +227,58 @@ export default class RunScene extends Phaser.Scene {
   gameOver() {
     this.state = "over";
     this.overAt = this.time.now;
-    let best = 0;
+    this.cameras.main.shake(200, 0.015);
+    const meters = Math.floor(this.meters);
+    let best = meters;
     try {
-      best = Number(localStorage.getItem(BEST_KEY)) || 0;
-      localStorage.setItem(BEST_KEY, Math.max(best, Math.floor(this.meters)));
+      best = Math.max(meters, Number(localStorage.getItem(BEST_KEY)) || 0);
+      localStorage.setItem(BEST_KEY, best);
     } catch {
       // Saving can be blocked; the game still works
     }
-    this.banner.setText(`Oops! Well run!\n${Math.floor(this.meters)} m, ${this.coins} coins\nBest: ${Math.max(best, Math.floor(this.meters))} m\nTap to play again`);
+    this.showCard(`Well run!\n\n${meters} m   •   ${this.coins} coins\nBest: ${best} m\nTap to play again`);
   }
 
-  // Far things are small and near the horizon
   point(lane, d) {
     const s = 6 / (6 + Math.max(d, -1.5));
     return { x: W / 2 + lane * LANE * s, y: HORIZON + (GROUND - HORIZON) * s, s };
   }
 
-  draw() {
-    const g = this.g.clear();
-    const w = this.world;
-    g.fillStyle(w.sky).fillRect(0, 0, W, H);
-    g.fillStyle(w.land).fillRect(0, HORIZON, W, H - HORIZON);
+  place(pic, lane, d, lift = 0, size = 1) {
+    const p = this.point(lane, d);
+    pic.setPosition(p.x, p.y - lift * p.s).setScale(p.s * size).setDepth(d > 0 ? 400 - d * 10 : 600);
+  }
 
-    const a = this.point(-1.6, FAR), b = this.point(1.6, FAR), c = this.point(1.6, -1.4), d = this.point(-1.6, -1.4);
-    g.fillStyle(w.road).fillPoints([a, b, c, d], true);
-    g.lineStyle(3, 0xffffff, 0.6);
-    for (const lane of [-0.5, 0.5]) {
-      for (let z = 3 - (this.meters % 3) - 1; z < FAR; z += 3) {
-        const p = this.point(lane, z), q = this.point(lane, z + 1.4);
+  draw(dt) {
+    const g = this.lines.clear().lineStyle(4, 0xffffff, 0.7);
+    for (const lane of [-0.55, 0.55]) {
+      for (let z = 2 - (this.meters % 3); z < FAR; z += 3) {
+        const p = this.point(lane, z), q = this.point(lane, z + 1.3);
         g.lineBetween(p.x, p.y, q.x, q.y);
       }
     }
-    for (let z = 6 - (this.meters % 6); z < FAR; z += 6) {
-      for (const side of [-2.4, 2.4]) {
-        const p = this.point(side, z);
-        g.fillStyle(w.deco).fillCircle(p.x, p.y - 70 * p.s, 34 * p.s);
-        g.fillStyle(0x78350f).fillRect(p.x - 6 * p.s, p.y - 45 * p.s, 12 * p.s, 45 * p.s);
-      }
-    }
+    this.clouds.forEach((c, i) => (c.x = c.x > W + 70 ? -70 : c.x + dt * (6 + i * 3)));
+    this.trees.forEach((t) => this.place(t, t.data.values.side, (((t.data.values.z - this.meters) % 27) + 27) % 27 - 1));
+    this.items.forEach((i) => {
+      const flying = !["wall", "log", "bar"].includes(i.type);
+      this.place(i.pic, i.lane, i.d, flying ? 30 : 0);
+      if (i.type === "coin") i.pic.scaleX *= Math.abs(Math.cos(this.meters * 2 + i.d));
+    });
 
-    const sorted = [...this.items].sort((m, n) => n.d - m.d);
-    sorted.filter((i) => i.d > 0).forEach((i) => this.drawItem(g, i));
-    this.drawRunner(g);
-    sorted.filter((i) => i.d <= 0).forEach((i) => this.drawItem(g, i));
-
-    const powers = Object.keys(this.power).filter((k) => this.power[k] > 0).join(" + ");
-    this.hud.setText(`${Math.floor(this.meters)} m    🪙 ${this.coins}    Level ${this.level}\n${this.mission.text}: ${Math.floor(this.mission.done)}/${this.mission.goal}\n${powers}`);
-  }
-
-  drawItem(g, item) {
-    const { x, y, s } = this.point(item.lane, item.d);
-    const box = (dx, dy, bw, bh, color) => g.fillStyle(color).fillRoundedRect(x + dx * s, y + dy * s, bw * s, bh * s, 8 * s);
-    if (item.type === "wall") {
-      box(-44, -130, 88, 130, 0x6b7280);
-      box(-32, -112, 64, 20, 0x9ca3af);
-    } else if (item.type === "log") {
-      box(-48, -34, 96, 34, 0x8b4513);
-      g.fillStyle(0xd9a066).fillCircle(x + 36 * s, y - 17 * s, 12 * s);
-    } else if (item.type === "bar") {
-      box(-50, -130, 12, 130, 0x475569);
-      box(38, -130, 12, 130, 0x475569);
-      box(-50, -130, 100, 55, 0xef4444);
-    } else {
-      const color = { coin: 0xffd23f, magnet: 0xef4444, shield: 0x38bdf8, double: 0x22c55e }[item.type];
-      g.fillStyle(color).fillCircle(x, y - 45 * s, (item.type === "coin" ? 17 : 26) * s);
-      g.lineStyle(4 * s, 0xffffff).strokeCircle(x, y - 45 * s, (item.type === "coin" ? 10 : 18) * s);
-    }
-  }
-
-  drawRunner(g) {
+    const up = this.jump > 0 ? Math.sin((1 - this.jump / JUMP) * Math.PI) * 120 : 0;
+    let pose = `run${Math.floor(this.meters * 1.1) % 2}`;
+    if (up > 0) pose = "jump";
+    if (this.slide > 0) pose = "slide";
     const x = W / 2 + this.x * LANE;
-    const up = this.jump > 0 ? Math.sin((1 - this.jump / 0.75) * Math.PI) * 110 : 0;
-    const y = GROUND - up;
-    const low = this.slide > 0;
-    const swing = this.state === "run" && up === 0 ? Math.sin(this.meters * 3) * 14 : 0;
-    g.fillStyle(0x000000, 0.25).fillEllipse(x, GROUND, 60, 14);
+    this.player.setTexture(pose).setPosition(x, GROUND - up).setAngle((this.lane - this.x) * 12);
+    this.shadow.setPosition(x, GROUND).setScale(1 - up / 260);
+    this.bubble.setPosition(x, GROUND - up - (pose === "slide" ? 30 : 70)).setVisible(this.power.shield > 0);
 
-    if (low) {
-      g.fillStyle(0xec4899).fillRoundedRect(x - 32, y - 40, 64, 34, 14);
-      g.fillStyle(0x6b3f2a).fillCircle(x, y - 46, 20);
-    } else {
-      g.lineStyle(13, 0x1e3a8a).lineBetween(x - 10, y - 45, x - 14, y - swing - 6).lineBetween(x + 10, y - 45, x + 14, y + swing - 6);
-      g.lineStyle(10, 0xf4c59f).lineBetween(x - 20, y - 88, x - 36, y - 60 + swing).lineBetween(x + 20, y - 88, x + 36, y - 60 - swing);
-      g.fillStyle(0xec4899).fillRoundedRect(x - 24, y - 98, 48, 58, 16);
-      g.fillStyle(0xf4c59f).fillCircle(x, y - 116, 23);
-      g.fillStyle(0x6b3f2a).fillCircle(x, y - 122, 23).fillCircle(x, y - 96, 10);
-    }
-    if (this.power.shield > 0) g.lineStyle(5, 0x38bdf8, 0.8).strokeCircle(x, y - (low ? 35 : 75), low ? 50 : 82);
+    // setText only redraws when the words have changed
+    this.distanceText.setText(`${Math.floor(this.meters)} m`);
+    this.coinText.setText(`🪙 ${this.coins}`);
+    this.levelText.setText(`Level ${this.level}`);
+    this.missionText.setText(`${this.mission.text}: ${Math.floor(this.mission.done)}/${this.mission.goal}`);
+    this.bar.scaleX = Math.min(1, this.mission.done / this.mission.goal);
   }
 }
