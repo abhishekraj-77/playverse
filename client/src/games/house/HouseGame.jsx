@@ -2,43 +2,41 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import World from "./World";
 import { getLevel } from "./levels";
-import { PLACES_ON_MAP } from "./map";
 import "./house.css";
 
-const KEY = "playverse-house-v2";
-const START = { n: 0, points: 0, built: [], bag: { wood: 0, stone: 0 }, store: { wood: 0, stone: 0 }, coins: 0, tool: 1 };
-const HITS = 6; // hammer hits needed to fix one piece
+const KEY = "playverse-house-v3";
+const SPOTS = {
+  wood: { name: "Forest", icon: "🪵", x: 85, y: 185, arrowY: 25 },
+  stone: { name: "Quarry", icon: "🪨", x: 320, y: 190, arrowY: 35 },
+  home: { name: "My house", icon: "🏠", x: 130, y: 320, arrowY: 260 },
+};
+const WEATHER_TALK = { sunny: "I need a home!", rainy: "I’m getting wet!", hot: "So hot!", snowy: "Brrr, snow!", cold: "So cold!" };
 
+// Progress is just: which level, how many pieces are built, what is in your hands
 function load() {
   try {
-    return { ...START, ...JSON.parse(localStorage.getItem(KEY)) };
+    return { n: 0, step: 0, have: 0, ...JSON.parse(localStorage.getItem(KEY)) };
   } catch {
-    return START;
+    return { n: 0, step: 0, have: 0 };
   }
 }
 
-const standAt = (x, y) => ({ x, y, tx: x, ty: y });
-
 function HouseGame() {
   const [game, setGame] = useState(load);
-  const [man, setMan] = useState(() => standAt(200, 310));
-  const [inside, setInside] = useState(false);
-  const [job, setJob] = useState(null);
+  const [man, setMan] = useState({ x: 200, y: 215, tx: 200, ty: 215 });
+  const [hits, setHits] = useState(0);
 
   const level = getLevel(game.n);
-  const has = (id) => game.built.includes(id);
+  const item = level.items[game.step]; // the one piece to make now
+  const done = !item;
+  const source = item && item.cost.stone > item.cost.wood ? "stone" : "wood";
+  const need = 3 + Math.floor(game.n / 2);
+  const full = game.have >= need;
+  const goal = SPOTS[full ? "home" : source];
   const walking = man.x !== man.tx || man.y !== man.ty;
-  const near = PLACES_ON_MAP.find((p) => Math.hypot(p.x - man.x, p.y - man.y) < 45);
-  const place = walking ? null : inside ? "site" : near?.id;
-  const capacity = 10 + game.tool * 5;
-  const carried = game.bag.wood + game.bag.stone;
-  const canHammer = place === "site" && job && job.item.inside === inside;
-
-  function moveTo(x, y) {
-    const minY = inside ? 200 : 40;
-    const maxY = inside ? 270 : 420;
-    setMan((m) => ({ ...m, tx: Math.min(375, Math.max(25, x)), ty: Math.min(maxY, Math.max(minY, y)) }));
-  }
+  const atGoal = !done && !walking && man.x === goal.x && man.y === goal.y;
+  const built = level.items.slice(0, game.step).map((i) => i.id);
+  const room = done || (atGoal && full && item.inside);
 
   useEffect(() => {
     try {
@@ -48,7 +46,7 @@ function HouseGame() {
     }
   }, [game]);
 
-  // Walking: a small step many times a second
+  // Walking
   useEffect(() => {
     const timer = setInterval(() => {
       setMan((m) => {
@@ -56,150 +54,76 @@ function HouseGame() {
         const dy = m.ty - m.y;
         const far = Math.hypot(dx, dy);
         if (far === 0) return m;
-        if (far <= 6) return { ...m, x: m.tx, y: m.ty };
-        return { ...m, x: m.x + (dx / far) * 6, y: m.y + (dy / far) * 6 };
+        if (far <= 8) return { ...m, x: m.tx, y: m.ty };
+        return { ...m, x: m.x + (dx / far) * 8, y: m.y + (dy / far) * 8 };
       });
     }, 40);
     return () => clearInterval(timer);
   }, []);
 
-  // Working: what happens depends on where the builder is standing
+  // Once the builder reaches the right place, he works by himself
   useEffect(() => {
+    if (!atGoal) return;
     const timer = setTimeout(() => {
-      if (place === "wood" || place === "stone") {
-        setGame((g) => {
-          const room = capacity - g.bag.wood - g.bag.stone;
-          if (room <= 0) return g;
-          return { ...g, bag: { ...g.bag, [place]: g.bag[place] + Math.min(room, g.tool) } };
-        });
-      } else if (place === "coins") {
-        setGame((g) => ({ ...g, coins: g.coins + g.tool * 2 }));
-      } else if (place === "site" && carried > 0) {
-        setGame((g) => ({
-          ...g,
-          bag: { wood: 0, stone: 0 },
-          store: { wood: g.store.wood + g.bag.wood, stone: g.store.stone + g.bag.stone },
-        }));
-      } else if (canHammer) {
-        if (job.hits + 1 < HITS) {
-          setJob({ ...job, hits: job.hits + 1 });
-        } else {
-          setGame((g) => ({ ...g, built: [...g.built, job.item.id], points: g.points + 10 * (g.n + 1) }));
-          setJob(null);
-        }
+      if (!full) {
+        setGame({ ...game, have: game.have + 1 });
+      } else if (hits < 4) {
+        setHits(hits + 1);
+      } else {
+        setHits(0);
+        setGame({ ...game, have: 0, step: game.step + 1 });
       }
-    }, 600);
+    }, 500);
     return () => clearTimeout(timer);
-  }, [place, job, canHammer, carried, capacity, game]);
+  }, [atGoal, full, hits, game]);
 
-  // Arrow keys also move the builder
-  useEffect(() => {
-    const steps = { ArrowLeft: [-30, 0], ArrowRight: [30, 0], ArrowUp: [0, -30], ArrowDown: [0, 30] };
-    function onKey(event) {
-      const step = steps[event.key];
-      if (!step) return;
-      event.preventDefault();
-      setMan((m) => ({
-        ...m,
-        tx: Math.min(375, Math.max(25, m.tx + step[0])),
-        ty: Math.min(inside ? 270 : 420, Math.max(inside ? 200 : 40, m.ty + step[1])),
-      }));
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [inside]);
-
-  const enough = ({ cost }) =>
-    game.store.wood >= cost.wood && game.store.stone >= cost.stone && game.coins >= cost.coins;
-  const ready = (item) => item.id === "floor" || (item.id === "walls" ? has("floor") : has("walls"));
-
-  function start(item) {
-    setGame({
-      ...game,
-      coins: game.coins - item.cost.coins,
-      store: { wood: game.store.wood - item.cost.wood, stone: game.store.stone - item.cost.stone },
-    });
-    setJob({ item, hits: 0 });
-  }
-
-  function goInside() {
-    setInside(!inside);
-    setMan(standAt(200, inside ? 310 : 250));
+  function go() {
+    setMan((m) => ({ ...m, tx: goal.x, ty: goal.y }));
   }
 
   function nextLevel() {
-    setInside(false);
-    setMan(standAt(200, 310));
-    setGame(game.n === 9 ? START : { ...game, n: game.n + 1, built: [] });
+    setMan({ x: 200, y: 215, tx: 200, ty: 215 });
+    setGame({ n: (game.n + 1) % 10, step: 0, have: 0 });
   }
 
-  const done = level.items.every((item) => has(item.id));
-  const sheltered = has("walls") && has("roof");
-  let message = "Tap the map to walk. Start at the Quarry.";
-  if (place === "wood" || place === "stone") message = carried >= capacity ? "Bag full! Carry it to My land." : "Collecting…";
-  if (place === "coins") message = "Working for coins…";
-  if (place === "shop") message = "Welcome to the tool shop!";
-  if (place === "site") message = canHammer ? `Fixing the ${job.item.name}…` : "Choose a piece to build.";
-  if (walking) message = "Walking…";
+  let say = WEATHER_TALK[level.weather];
+  if (built.includes("roof")) say = "Cosy!";
+  if (atGoal) say = full ? "Tap tap tap!" : `${goal.icon} ${game.have}/${need}`;
+  if (done) say = "I love my home!";
 
   return (
     <main className="house">
       <header>
         <Link to="/">Home</Link>
         <h1>Level {game.n + 1}: {level.place}</h1>
-        <span>{game.points} pts</span>
+        <span>⭐ {game.n * 3 + Math.floor((game.step / level.items.length) * 3)}</span>
       </header>
 
-      <div className="stats">
-        <span>🎒 {carried}/{capacity}</span>
-        <span>🪵 {game.store.wood}</span>
-        <span>🪨 {game.store.stone}</span>
-        <span>🪙 {game.coins}</span>
-      </div>
+      <progress value={game.step} max={level.items.length} aria-label="House progress" />
 
-      <World level={level} built={game.built} inside={inside} man={man} busy={Boolean(place) && place !== "shop"} bag={carried} onMove={moveTo} />
+      {!done && (
+        <p className="task" role="status">
+          Make the <strong>{item.name}</strong>
+          <span>{full ? "Take it to My house" : `Get ${need} ${goal.icon} from the ${goal.name}`}</span>
+        </p>
+      )}
 
-      <p role="status">{message} {sheltered ? "You feel cosy." : `The weather is ${level.weather}.`}</p>
-      {job && <progress value={job.hits} max={HITS} aria-label={`Building ${job.item.name}`} />}
+      <World level={level} built={built} room={room} man={man} busy={atGoal}
+        target={done ? null : goal} say={say} />
 
-      <div className="row">
-        {!inside && PLACES_ON_MAP.map((p) => (
-          <button key={p.id} type="button" onClick={() => moveTo(p.x, p.y)}>{p.name}</button>
-        ))}
-        {has("door") && sheltered && (
-          <button type="button" onClick={goInside}>{inside ? "Go outside" : "Go inside"}</button>
-        )}
-      </div>
-
-      {place === "shop" && game.tool < 4 && (
-        <button type="button" disabled={game.coins < game.tool * 40}
-          onClick={() => setGame({ ...game, coins: game.coins - game.tool * 40, tool: game.tool + 1 })}>
-          Better tool and bigger bag: {game.tool * 40} coins
+      {!done && (
+        <button type="button" className="go" onClick={go} disabled={walking || atGoal}>
+          {atGoal ? "Working…" : walking ? "Walking…" : `${goal.icon} Go to ${goal.name}`}
         </button>
       )}
 
-      <div className="shop">
-        {level.items.filter((item) => item.inside === inside && !has(item.id)).map((item) => (
-          <button key={item.id} type="button"
-            disabled={place !== "site" || Boolean(job) || !enough(item) || !ready(item)}
-            onClick={() => start(item)}>
-            <strong>{item.name}</strong>
-            <small>
-              {item.cost.wood > 0 && `🪵${item.cost.wood} `}
-              {item.cost.stone > 0 && `🪨${item.cost.stone} `}
-              {item.cost.coins > 0 && `🪙${item.cost.coins}`}
-            </small>
-          </button>
-        ))}
-      </div>
-
       {done && (
-        <div className="win" role="dialog" aria-label="Level complete">
-          <div>
-            <h2>Congratulations!</h2>
-            <p>Your {level.place} home is complete.</p>
-            <button type="button" onClick={nextLevel}>{game.n === 9 ? "Play again" : "Next level"}</button>
-          </div>
+        <div className="finish">
+          <h2>🎉 Congratulations!</h2>
+          <p>Your {level.place} home is ready.</p>
+          <button type="button" className="go" onClick={nextLevel}>
+            {game.n === 9 ? "Play again" : "Next level"}
+          </button>
         </div>
       )}
     </main>
