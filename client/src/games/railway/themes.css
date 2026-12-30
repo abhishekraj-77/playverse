@@ -1,0 +1,19 @@
+/* Page background and ground colour change with each level */
+.rail { position: relative; isolation: isolate; overflow: hidden; }
+.rail.green { --land: #84cc3f; background: radial-gradient(ellipse at 20% 30%, #4ade80 0 18%, transparent 19%), radial-gradient(ellipse at 85% 32%, #22c55e 0 24%, transparent 25%), linear-gradient(#38bdf8, #bae6fd 30%, #166534 30%, #14532d); }
+.rail.desert { --land: #ebc374; background: radial-gradient(circle at 82% 8%, #fff7c2 0 40px, transparent 42px), radial-gradient(ellipse at 30% 33%, #f59e0b 0 30%, transparent 31%), linear-gradient(#f97316, #fde68a 30%, #b45309 30%, #78350f); }
+.rail.snow { --land: #e8f2fd; background: radial-gradient(ellipse at 75% 33%, #fff 0 30%, transparent 31%), linear-gradient(#64748b, #cbd5e1 30%, #7ea6d6 30%, #3b5f8f); }
+.rail.night { --land: #3f6b52; background: radial-gradient(circle at 80% 8%, #fef9c3 0 26px, transparent 28px), radial-gradient(circle, #fff 1.5px, transparent 2.5px) 0 0 / 53px 47px, linear-gradient(#0f0c29, #302b63 40%, #111827); }
+.rail.beach { --land: #f6dc97; background: radial-gradient(circle at 15% 8%, #fde047 0 34px, transparent 36px), linear-gradient(#7dd3fc, #bae6fd 22%, #0284c7 22% 45%, #0e7490); }
+.rail.autumn { --land: #c9a227; background: radial-gradient(ellipse at 25% 32%, #ea580c 0 22%, transparent 23%), radial-gradient(ellipse at 80% 31%, #b91c1c 0 20%, transparent 21%), linear-gradient(#fdba74, #fef3c7 30%, #7c2d12 30%, #431407); }
+
+/* Falling snow and leaves */
+.rail.snow::before, .rail.autumn::before { content: ""; position: absolute; inset: -80px 0 0; z-index: -1; pointer-events: none; background: radial-gradient(circle, #fff 4px, transparent 5px) 0 0 / 70px 80px; animation: fall 5s linear infinite; }
+.rail.autumn::before { background-image: radial-gradient(ellipse, #fbbf24 6px, transparent 7px); }
+
+.person { pointer-events: none; transition: opacity 0.3s; }
+.person > g { animation: wave 0.7s ease-in-out infinite alternate; }
+.big-stars { margin: 0; font-size: 2.6rem; color: #f59e0b; }
+@keyframes wave { to { translate: 0 -8px; } }
+@keyframes fall { to { translate: 0 80px; } }
+@media (prefers-reduced-motion: reduce) { .rail::before, .person > g { animation: none !important; } }

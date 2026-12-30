@@ -1,0 +1,37 @@
+.rail { --land: #84cc3f; max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: 8px; background: linear-gradient(#7dd3fc, #bae6fd 30%, #1e3a5f 30%); text-align: center; }
+.rail.desert { --land: #ebc374; }
+.rail.snow { --land: #e8f2fd; }
+.rail.night { --land: #3f6b52; }
+.rail header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.rail header a, .rail header > span { padding: 8px 12px; border: 3px solid #fff; border-radius: 20px; background: #1e3a5f; color: #fff; font-weight: bold; }
+.sign { padding: 4px 14px; border: 4px solid #5b3416; border-radius: 14px; background: linear-gradient(#a86a34, #7a461f); box-shadow: 0 5px 0 #4a2a10; }
+.sign h1 { margin: 0; font-size: 1.25rem; color: #fbbf24; text-shadow: 0 3px 0 #5b3416; }
+.sign small { color: #fff; font-weight: bold; }
+.level { display: flex; flex-direction: column; margin: 10px 0 8px; padding: 6px; border-radius: 14px; background: #1e3a5f; color: #fff; }
+.level b { color: #fbbf24; font-size: 1.1rem; }
+.board { display: block; width: 100%; max-height: 54dvh; border: 4px solid #fff; border-radius: 18px; background: var(--land); touch-action: none; }
+.land { fill: var(--land); }
+.gap rect { fill: #ffffff55; stroke: #fff; stroke-width: 6; stroke-dasharray: 14 10; }
+.gap text { font-size: 52px; font-weight: bold; fill: #fff; stroke: #1e3a5f; stroke-width: 6; paint-order: stroke; }
+.gap { animation: blink 0.9s ease-in-out infinite alternate; }
+.linked { fill: none; stroke: #fde047; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 2 18; pointer-events: none; }
+.snap { animation: snap 0.25s ease-out; }
+.smoke { animation: smoke 0.9s ease-out infinite; }
+.tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; padding: 8px; border: 3px solid #fff; border-radius: 18px; background: #27497a; }
+.rail button { display: flex; align-items: center; justify-content: center; gap: 4px; border: 3px solid #fff; border-radius: 16px; font: inherit; font-weight: bold; cursor: pointer; }
+.tray button { position: relative; flex-direction: column; min-height: 76px; padding: 4px; background: #eef2f7; color: #1e3a5f; font-size: 0.8rem; touch-action: none; user-select: none; }
+.tray button[aria-pressed="true"] { border-color: #fbbf24; background: #fef3c7; box-shadow: 0 0 0 3px #f59e0b; }
+.tray button:disabled { opacity: 0.35; }
+.tray svg { width: 46px; height: 46px; pointer-events: none; }
+.tray b { position: absolute; top: -8px; right: -6px; min-width: 24px; border-radius: 12px; background: #dc2626; color: #fff; }
+.drive { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; margin-top: 10px; }
+.drive button { min-height: 60px; background: #475569; color: #fff; }
+.drive button:disabled { opacity: 0.6; }
+.rail .go { min-height: 60px; background: linear-gradient(#4ade80, #16a34a); color: #fff; font-size: 1.1rem; box-shadow: 0 6px 0 #14532d; }
+.rail .win { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; background: #0f172acc; }
+.rail .win > div { padding: 24px 32px; border: 6px solid #fbbf24; border-radius: 24px; background: #fff; color: #1e3a5f; }
+.rail .win .go { width: 100%; }
+@keyframes blink { to { opacity: 0.45; } }
+@keyframes snap { from { opacity: 0; } }
+@keyframes smoke { to { opacity: 0; translate: -20px -24px; } }
+@media (prefers-reduced-motion: reduce) { .gap, .snap, .smoke { animation: none; } }

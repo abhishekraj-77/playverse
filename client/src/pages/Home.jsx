@@ -1,69 +1,35 @@
 import { Link } from "react-router-dom";
-import { Play, Sparkles, Footprints } from "lucide-react";
-import Doll from "../games/dressup/Doll";
-import HouseArt from "../games/house/HouseArt";
-import { getLevel } from "../games/house/levels";
-import { DRESSES, HAIR_COLORS, LOOKS } from "../data/wardrobe";
-import { ALL_HAIR, ALL_SHOES, ALL_EXTRAS } from "../data/collection";
+import { Play, Sparkles } from "lucide-react";
+import { RunnerArt, RailArt, HouseCardArt, DressArt, MatchArt } from "./cardArt";
 import "./Home.css";
 
-// Draws one of the ready-made outfits from the dress-up game
-function LookDoll({ name }) {
-  const { look } = LOOKS.find((item) => item.name === name);
-  const hair = ALL_HAIR.find((item) => item.id === look.hair);
-
-  return (
-    <Doll
-      dress={DRESSES.find((item) => item.id === look.dress)}
-      hair={hair}
-      hairColor={HAIR_COLORS.find((item) => item.id === look.color).color}
-      shoes={ALL_SHOES.find((item) => item.id === look.shoes)}
-      extras={ALL_EXTRAS.filter((item) => look.extras.includes(item.id))}
-    />
-  );
-}
-
+// To add a new game later, add one line here
 const GAMES = [
-  { path: "/games/dressup", title: "Fashion Star Studio", text: "Dress up your doll and win stars", looks: ["Princess"], color: "pink" },
-  { path: "/games/match", title: "Copy the Look", text: "Match the picture, level by level", looks: ["School", "Birthday"], color: "blue" },
-  { path: "/games/house", title: "Dream House Builder", text: "Build and decorate your own home", looks: [], color: "green" },
-  { path: "/games/runner", title: "Sky Treasure Runner", text: "Run, jump, slide and collect coins", looks: [], color: "blue" },
+  { path: "/games/runner", title: "Sky Treasure Runner", type: "Action", Art: RunnerArt, color: "#f97316" },
+  { path: "/games/railway", title: "Railway Builder", type: "Puzzle", Art: RailArt, color: "#0ea5e9" },
+  { path: "/games/house", title: "Dream House Builder", type: "Building", Art: HouseCardArt, color: "#22c55e" },
+  { path: "/games/dressup", title: "Fashion Star Studio", type: "Creative", Art: DressArt, color: "#ec4899" },
+  { path: "/games/match", title: "Copy the Look", type: "Memory", Art: MatchArt, color: "#8b5cf6" },
 ];
-
-// The house shown on the house game card
-const SAMPLE_HOUSE = ["floor", "walls", "door", "roof", "windows", "fence", "garden"];
 
 function Home() {
   return (
     <main className="home">
-      <h1>
-        <Sparkles aria-hidden="true" /> PlayVerse <Sparkles aria-hidden="true" />
-      </h1>
-      <p>Dress up, create and play!</p>
-
-      <div className="heroes" aria-hidden="true">
-        <LookDoll name="Fairy" />
-        <LookDoll name="Indian bride" />
-        <LookDoll name="Queen" />
-      </div>
+      <header>
+        <img src="/favicon.svg" alt="" width="52" height="52" />
+        <h1>Play<span>Verse</span></h1>
+      </header>
+      <p><Sparkles size={18} aria-hidden="true" /> Pick a game and have fun!</p>
 
       <div className="games">
-        {GAMES.map((game) => (
-          <Link key={game.path} to={game.path} className={`card ${game.color}`}>
-            <div className="card-art" aria-hidden="true">
-              {game.looks.map((name) => <LookDoll key={name} name={name} />)}
-              {game.path === "/games/house" && (
-                <div style={{ width: 240 }}>
-                  <HouseArt level={getLevel(0)} built={SAMPLE_HOUSE} inside={false} />
-                </div>
-              )}
-              {game.path === "/games/runner" && <Footprints size={140} color="#ea580c" />}
+        {GAMES.map(({ path, title, type, Art, color }) => (
+          <Link key={path} to={path} className="tile" style={{ "--c": color }}>
+            <div className="art">
+              <Art />
+              <span>{type}</span>
+              <i><Play size={20} fill="currentColor" aria-hidden="true" /></i>
             </div>
-            <h2>{game.title}</h2>
-            <span>{game.text}</span>
-            <strong>
-              <Play size={22} fill="currentColor" aria-hidden="true" /> Play
-            </strong>
+            <h2>{title}</h2>
           </Link>
         ))}
       </div>
