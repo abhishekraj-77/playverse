@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { Home, Play, RotateCcw, Lightbulb } from "lucide-react";
 import { trace } from "./levels";
 import { getPuzzle } from "./puzzle";
-import { Track, Obstacle, Decor, Station, Engine } from "./Art";
+import { Track, Obstacle, Decor, Station } from "./Art";
+import { Engine } from "./Train";
 import "./rail.css";
 import "./themes.css";
 
@@ -35,6 +36,7 @@ function RailGame() {
   const [warning, setWarning] = useState("");
   const [trip, setTrip] = useState(0);
   const [seconds, setSeconds] = useState(0);
+  const [spent, setSpent] = useState({}); // every part you place is used up
   const engine = useRef(null);
   const route = useRef(null);
   const dragging = useRef(null);
@@ -46,6 +48,28 @@ function RailGame() {
   const target = 10 + gaps.length * 7;
   const stars = 1 + (used === 0 ? 1 : 0) + (seconds <= target ? 1 : 0);
   const reward = stars * 25 + people.length * 10;
+
+  // Few spare parts: one of each in levels 1 to 4, after that only one spare in total
+  const shapeName = (piece) => PARTS.find(([, type, rot]) => same({ type, rot }, piece))[0];
+  const stock = {};
+  for (const key of gaps) stock[shapeName(answer[key])] = (stock[shapeName(answer[key])] ?? 0) + 1;
+  const shapes = Object.keys(stock);
+  shapes.forEach((name, i) => {
+    if (game.n < 4 || i === game.n % shapes.length) stock[name] += 1;
+  });
+  // From level 3 there is also a part you don't need, to trick you
+  const trick = PARTS.slice(4).map(([name]) => name).find((name) => !stock[name]);
+  if (game.n >= 2 && trick) stock[trick] = 1;
+  const left = (name) => (stock[name] ?? 0) - (spent[name] ?? 0);
+
+  // Game over when the squares still to fill need more of a part than you have
+  const needed = {};
+  for (const key of gaps) {
+    if (!same(tracks[key] ?? {}, answer[key])) needed[shapeName(answer[key])] = (needed[shapeName(answer[key])] ?? 0) + 1;
+  }
+  const journeyNow = trace(level, tracks);
+  const solved = journeyNow.win && people.every((p) => journeyNow.visited.includes(p));
+  const ranOut = solved ? undefined : Object.keys(needed).find((name) => needed[name] > left(name));
 
   // The clock stops when the level is won
   useEffect(() => {
@@ -96,8 +120,8 @@ function RailGame() {
     setTrip((t) => t + 1);
   }
 
-  function attach(key, part, dragged) {
-    if (moving || !gaps.includes(key)) return;
+  function attach(key, part) {
+    if (moving || ranOut || !gaps.includes(key)) return;
     stopTrain();
     const [name, type, rot] = part;
     if (level.ground[key] !== NEEDS[type]) {
@@ -105,16 +129,16 @@ function RailGame() {
       setWarning(ground === "river" ? "Water here: use the Bridge." : ground === "mountain" ? "Mountain here: use the Tunnel." : `${name} can’t go on this square.`);
       return;
     }
-    const next = { ...placed };
-    if (!dragged && same(next[key], { type, rot })) delete next[key]; // tap again to remove
-    else next[key] = { type, rot };
-    setPlaced(next);
-    if (key === hint && same(next[key], answer[key])) setHint(null);
+    if (same(placed[key] ?? {}, { type, rot })) return; // already there
+    if (left(name) <= 0) return setWarning(`No “${name}” left!`);
+    setSpent({ ...spent, [name]: (spent[name] ?? 0) + 1 });
+    setPlaced({ ...placed, [key]: { type, rot } });
+    if (key === hint && same({ type, rot }, answer[key])) setHint(null);
   }
 
   function drop(event) {
     const spot = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-cell]");
-    if (spot && dragging.current) attach(spot.dataset.cell, dragging.current, true);
+    if (spot && dragging.current) attach(spot.dataset.cell, dragging.current);
     dragging.current = null;
   }
 
@@ -129,6 +153,7 @@ function RailGame() {
 
   function reset() {
     setPlaced({});
+    setSpent({});
     setHint(null);
     stopTrain();
   }
@@ -213,18 +238,19 @@ function RailGame() {
           const [name, type, rot] = part;
           return (
             <button key={name} type="button" data-part={name} aria-pressed={tool[0] === name}
-              style={{ minHeight: 68, boxShadow: hintPart?.[0] === name ? "0 0 0 5px #fde047, 0 0 18px 8px #f97316" : undefined }}
+              style={{ minHeight: 68, opacity: left(name) > 0 ? 1 : 0.4, boxShadow: hintPart?.[0] === name ? "0 0 0 5px #fde047, 0 0 18px 8px #f97316" : undefined }}
               onClick={() => setTool(part)}
               onPointerDown={(e) => { e.target.releasePointerCapture?.(e.pointerId); dragging.current = part; setTool(part); }}>
               <svg viewBox="0 0 100 100" aria-hidden="true" style={{ width: 38, height: 38 }}><Track piece={{ type, rot }} /></svg>
               {name}
+              <b>{left(name)}</b>
             </button>
           );
         })}
       </div>
 
       <div className="drive">
-        <button type="button" onClick={reset}><RotateCcw /> Reset</button>
+        <button type="button" onClick={reset}><RotateCcw /> Restart</button>
         <button type="button" onClick={giveHint} disabled={moving}><Lightbulb /> Hint</button>
         <button type="button" className="go" disabled={moving}
           onClick={() => {
@@ -235,6 +261,16 @@ function RailGame() {
           <Play fill="currentColor" /> Start Train
         </button>
       </div>
+
+      {ranOut && (
+        <div className="win" role="alertdialog" aria-label="Level failed">
+          <div>
+            <h2>💥 Game over!</h2>
+            <p>You have no spare “{ranOut}” left to finish the track.</p>
+            <button type="button" className="go" onClick={() => { reset(); setSeconds(0); setUsed(0); }}>Play this level again</button>
+          </div>
+        </div>
+      )}
 
       {result === "win" && (
         <div className="win" role="dialog" aria-label="Level complete">

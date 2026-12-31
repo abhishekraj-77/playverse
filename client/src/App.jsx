@@ -4,7 +4,8 @@ import Home from "./pages/Home";
 import DressUp from "./games/dressup/DressUp";
 import MatchGame from "./games/match/MatchGame";
 import HouseGame from "./games/house/HouseGame";
-import RailGame from "./games/railway/RailGame";
+import TrainShop from "./games/railway/TrainShop";
+import Badminton from "./games/badminton/Badminton";
 
 // Phaser is large, so download it only when the runner is opened
 const RunnerGame = lazy(() => import("./games/runner/RunnerGame"));
@@ -19,7 +20,8 @@ function App() {
           <Route path="/games/match" element={<MatchGame />} />
           <Route path="/games/house" element={<HouseGame />} />
           <Route path="/games/runner" element={<RunnerGame />} />
-          <Route path="/games/railway" element={<RailGame />} />
+          <Route path="/games/railway" element={<TrainShop />} />
+          <Route path="/games/badminton" element={<Badminton />} />
         </Routes>
       </Suspense>
     </BrowserRouter>
