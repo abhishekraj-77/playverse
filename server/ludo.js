@@ -7,10 +7,12 @@ const rooms = new Map();
 const send = (ws, data) => ws?.readyState === 1 && ws.send(JSON.stringify(data));
 const fail = (ws, message, gone = false) => send(ws, { type: "error", message, gone });
 const colors = (size) => newGame(size).players;
+// The colours in use: fixed once the game has started
+const playing = (room) => room.game?.players ?? colors(room.size);
 
 function tell(room) {
-  const online = colors(room.size).filter((c) => room.seats[c]?.ws);
-  for (const color of colors(room.size)) {
+  const online = playing(room).filter((c) => room.seats[c]?.ws);
+  for (const color of playing(room)) {
     send(room.seats[color]?.ws, { type: "room", code: room.code, color, size: room.size, joined: Object.keys(room.seats).length, online, game: room.game });
   }
 }
@@ -38,11 +40,12 @@ function handle(ws, data) {
     const room = rooms.get(String(data.code));
     if (data.type === "join") {
       if (!room) return fail(ws, "No room has that code.");
+      if (room.game) return fail(ws, "That game has already started.");
       const free = colors(room.size).find((c) => !room.seats[c]);
       return free === undefined ? fail(ws, "That room is full.") : sit(ws, room, free);
     }
     if (data.type === "rejoin") {
-      const color = room && colors(room.size).find((c) => room.seats[c]?.token === data.token);
+      const color = room && playing(room).find((c) => room.seats[c]?.token === data.token);
       if (color === undefined || !room) return fail(ws, "That room has closed.", true);
       room.seats[color].ws?.close();
       room.seats[color].ws = ws;
@@ -62,10 +65,18 @@ function handle(ws, data) {
     }
     return;
   }
+  // The person who made the room can start early with 2 or more players
+  if (data.type === "start" && color === 0 && !room.game) {
+    const seated = Object.keys(room.seats).map(Number).sort();
+    if (seated.length < 2 || !seated.every((c) => room.seats[c].ws)) return;
+    room.size = seated.length;
+    room.game = { ...newGame(room.size), players: seated };
+    return tell(room);
+  }
   const game = room.game;
-  const everyone = colors(room.size).every((c) => room.seats[c]?.ws);
+  const everyone = playing(room).every((c) => room.seats[c]?.ws);
   if (!game || !everyone) return;
-  if (data.type === "again" && game.winner !== null) room.game = newGame(room.size);
+  if (data.type === "again" && game.winner !== null) room.game = { ...newGame(room.size), players: game.players };
   else if (current(game) !== color) return;
   else if (data.type === "roll") roll(game, randomInt(1, 7));
   else if (data.type === "move") move(game, data.token);
@@ -88,7 +99,7 @@ export function ludo(ws) {
     seat.ws = null;
     tell(room);
     // Delete the room if nobody returns within two minutes
-    if (colors(room.size).every((c) => !room.seats[c]?.ws)) {
+    if (playing(room).every((c) => !room.seats[c]?.ws)) {
       room.closing = setTimeout(() => rooms.delete(room.code), 120000);
     }
   });

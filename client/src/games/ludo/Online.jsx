@@ -88,7 +88,14 @@ function Online({ count, onMenu }) {
           <p>Share this room code</p>
           <strong className="ludo-code">{room.code}</strong>
           <button type="button" onClick={() => navigator.clipboard?.writeText(room.code)}>Copy code</button>
-          <p>Players joined: {room.joined} of {room.size}. The game starts when everyone is here.</p>
+          <p>Players joined: {room.joined} of {room.size}.</p>
+          {room.color === 0 ? (
+            <button type="button" disabled={room.online.length < 2 || status !== "Connected"} onClick={() => send({ type: "start" })}>
+              {room.online.length < 2 ? "Waiting for a friend…" : `▶ Start game with ${room.joined} players`}
+            </button>
+          ) : (
+            <p>Waiting for the room creator to start…</p>
+          )}
         </>
       ) : (
         <>

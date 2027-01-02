@@ -1,13 +1,14 @@
 import { createServer } from "node:http";
 import { randomInt, randomUUID } from "node:crypto";
-import { WebSocketServer } from "ws"; import { ludo } from "./ludo.js";
+import { WebSocketServer } from "ws";
 import { newMatch, step, tap, limit } from "../client/src/games/badminton/engine.js";
+import { ludo } from "./ludo.js";
 
 const PORT = process.env.PORT || 3001;
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const rooms = new Map();
 
-const http = createServer((request, response) => response.end("PlayVerse game server is running"));
+const http = createServer((request, response) => response.end("PlayVerse server: badminton and ludo"));
 const sockets = new WebSocketServer({ server: http, maxPayload: 1024 });
 
 const send = (ws, data) => ws?.readyState === 1 && ws.send(JSON.stringify(data));
@@ -40,7 +41,10 @@ function create(ws) {
   sit(ws, room, 0);
 }
 
-sockets.on("connection", (ws, request) => { if (request.url === "/ludo") return ludo(ws);
+sockets.on("connection", (ws, request) => {
+  // Ludo players are handled by ludo.js
+  if (request.url === "/ludo") return ludo(ws);
+
   ws.on("message", (raw) => {
     let data;
     try {
