@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { randomInt, randomUUID } from "node:crypto";
-import { WebSocketServer } from "ws";
+import { WebSocketServer } from "ws"; import { ludo } from "./ludo.js";
 import { newMatch, step, tap, limit } from "../client/src/games/badminton/engine.js";
 
 const PORT = process.env.PORT || 3001;
@@ -40,7 +40,7 @@ function create(ws) {
   sit(ws, room, 0);
 }
 
-sockets.on("connection", (ws) => {
+sockets.on("connection", (ws, request) => { if (request.url === "/ludo") return ludo(ws);
   ws.on("message", (raw) => {
     let data;
     try {

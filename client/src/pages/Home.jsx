@@ -2,10 +2,12 @@ import { Link } from "react-router-dom";
 import { Play, Sparkles } from "lucide-react";
 import { RunnerArt, RailArt, HouseCardArt, DressArt, MatchArt } from "./cardArt";
 import BadmintonArt from "./BadmintonArt";
+import LudoArt from "../games/ludo/LudoArt";
 import "./Home.css";
 
 // To add a new game later, add one line here
 const GAMES = [
+  { path: "/games/ludo", title: "Ludo", type: "Board", Art: LudoArt, color: "#4338ca" },
   { path: "/games/badminton", title: "Badminton Star", type: "Sports", Art: BadmintonArt, color: "#2563eb" },
   { path: "/games/runner", title: "Sky Treasure Runner", type: "Action", Art: RunnerArt, color: "#f97316" },
   { path: "/games/railway", title: "Railway Builder", type: "Puzzle", Art: RailArt, color: "#0ea5e9" },
